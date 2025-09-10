@@ -11,6 +11,7 @@ function initializePopup() {
   // Set up event listeners
   document.getElementById('autoFillToggle').addEventListener('change', handleToggleChange);
   document.getElementById('fillCurrentForm').addEventListener('click', handleFillCurrentForm);
+  document.getElementById('customData').addEventListener('click', handleCustomData);
   document.getElementById('manageProfile').addEventListener('click', handleManageProfile);
   document.getElementById('settings').addEventListener('click', handleSettings);
   
@@ -51,6 +52,12 @@ function handleFillCurrentForm() {
       }
     });
   });
+}
+
+// Handle custom data button
+function handleCustomData() {
+  // Open options page to custom data section
+  chrome.runtime.openOptionsPage();
 }
 
 // Handle manage profile button

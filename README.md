@@ -9,6 +9,7 @@ An intelligent browser extension that automatically fills web forms using AI-pow
 - **Secure Profile Storage**: Safely stores your personal information using browser's secure storage
 - **Customizable Settings**: Configure which sites to auto-fill and customize behavior
 - **Privacy Focused**: No data leaves your browser without explicit consent
+- **Custom Data Transformation**: Transform your own data (JSON, CSV, or text) into structured form-fillable data using AI
 
 ## Installation
 
@@ -30,6 +31,11 @@ An intelligent browser extension that automatically fills web forms using AI-pow
 - **Auto-fill a form**: Navigate to any webpage with a form and click the "AutoFill with AI" button that appears
 - **Manual fill**: Click the extension icon and select "Fill Current Form" to fill the active form
 - **Manage profile**: Update your personal information through the extension options
+- **Custom Data Transformation**: 
+  1. Click the extension icon and select "Custom Data"
+  2. Paste your data (JSON, CSV, or text) into the text area
+  3. Click "Transform Data with AI" to convert your data into structured form-fillable format
+  4. The transformed data is automatically saved to your profile and can be used for filling forms immediately
 
 ## How It Works
 

@@ -12,10 +12,17 @@ function initializeOptions() {
   loadProfileData();
   loadApiConfig();
   loadPrivacySettings();
+  loadCustomData();
   
   // Set up event listeners
   document.getElementById('saveProfile').addEventListener('click', saveProfile);
   document.getElementById('testApiKey').addEventListener('click', testApiKey);
+  
+  // Set up event listeners for custom data transformation
+  document.getElementById('transformData').addEventListener('click', transformCustomData);
+  document.getElementById('clearData').addEventListener('click', clearCustomData);
+  document.getElementById('useForFilling').addEventListener('click', useForFormFilling);
+  document.getElementById('saveToProfile').addEventListener('click', saveToProfile);
 }
 
 // Load profile data from storage
@@ -81,6 +88,20 @@ function loadPrivacySettings() {
     
     if (result.blockedSites && Array.isArray(result.blockedSites)) {
       document.getElementById('sites').value = result.blockedSites.join('\n');
+    }
+  });
+}
+
+// Load custom data from storage
+function loadCustomData() {
+  chrome.storage.local.get(['customData'], (result) => {
+    if (chrome.runtime.lastError) {
+      console.error('Error loading custom data:', chrome.runtime.lastError);
+      return;
+    }
+    
+    if (result.customData) {
+      document.getElementById('customData').value = result.customData;
     }
   });
 }
@@ -262,4 +283,166 @@ function showStatus(message, type) {
   setTimeout(() => {
     statusElement.classList.add('hidden');
   }, 5000);
+}
+
+// Show transformation status message
+function showTransformationStatus(message, type) {
+  const statusElement = document.getElementById('transformationStatus');
+  statusElement.textContent = message;
+  statusElement.className = 'status status-' + type;
+  statusElement.classList.remove('hidden');
+  
+  // Hide after 5 seconds
+  setTimeout(() => {
+    statusElement.classList.add('hidden');
+  }, 5000);
+}
+
+// Transform custom data using AI
+async function transformCustomData() {
+  const customData = document.getElementById('customData').value;
+  
+  if (!customData.trim()) {
+    showTransformationStatus('Please enter some data to transform', 'error');
+    return;
+  }
+  
+  try {
+    // Show loading status
+    showTransformationStatus('Transforming data with AI...', 'success');
+    document.getElementById('transformData').disabled = true;
+    
+    // Save custom data to storage
+    chrome.storage.local.set({ customData: customData }, () => {
+      if (chrome.runtime.lastError) {
+        console.error('Error saving custom data:', chrome.runtime.lastError);
+      }
+    });
+    
+    // Send message to background script to transform data
+    const response = await chrome.runtime.sendMessage({
+      action: 'transformCustomData',
+      data: customData
+    });
+    
+    if (response.success) {
+      // Display transformed data
+      document.getElementById('dataPreview').textContent = JSON.stringify(response.data, null, 2);
+      showTransformationStatus('Data transformed successfully!', 'success');
+      
+      // Save transformed data to storage
+      chrome.storage.local.set({ transformedData: response.data }, () => {
+        if (chrome.runtime.lastError) {
+          console.error('Error saving transformed data:', chrome.runtime.lastError);
+        }
+      });
+      
+      // Automatically update the profile with transformed data
+      updateProfileWithTransformedData(response.data);
+    } else {
+      showTransformationStatus('Error transforming data: ' + response.error, 'error');
+    }
+  } catch (error) {
+    console.error('Error transforming custom data:', error);
+    showTransformationStatus('Error transforming data: ' + error.message, 'error');
+  } finally {
+    document.getElementById('transformData').disabled = false;
+  }
+}
+
+// Clear custom data
+function clearCustomData() {
+  document.getElementById('customData').value = '';
+  document.getElementById('dataPreview').textContent = '';
+  
+  // Clear from storage
+  chrome.storage.local.remove(['customData', 'transformedData'], () => {
+    if (chrome.runtime.lastError) {
+      console.error('Error clearing custom data:', chrome.runtime.lastError);
+    }
+  });
+  
+  showTransformationStatus('Data cleared', 'success');
+}
+
+// Use transformed data for form filling
+function useForFormFilling() {
+  showTransformationStatus('Data automatically saved to profile and ready for form filling!', 'success');
+}
+
+// Save transformed data to profile
+function saveToProfile() {
+  showTransformationStatus('Profile automatically updated with transformed data!', 'success');
+}
+
+// Update profile with transformed data
+function updateProfileWithTransformedData(transformedData) {
+  // Get current profile
+  chrome.storage.local.get(['userProfile'], (profileResult) => {
+    if (chrome.runtime.lastError) {
+      console.error('Error loading profile data:', chrome.runtime.lastError);
+      showTransformationStatus('Error loading profile data', 'error');
+      return;
+    }
+    
+    const profile = profileResult.userProfile || {};
+    
+    // Initialize profile sections if they don't exist
+    if (!profile.name) profile.name = {};
+    if (!profile.contact) profile.contact = {};
+    if (!profile.contact.address) profile.contact.address = {};
+    
+    // Map transformed data to profile structure
+    if (transformedData.firstName) profile.name.first = transformedData.firstName;
+    if (transformedData.lastName) profile.name.last = transformedData.lastName;
+    if (transformedData.email) profile.contact.email = transformedData.email;
+    if (transformedData.phone) profile.contact.phone = transformedData.phone;
+    if (transformedData.address) profile.contact.address.street = transformedData.address;
+    if (transformedData.city) profile.contact.address.city = transformedData.city;
+    if (transformedData.state) profile.contact.address.state = transformedData.state;
+    if (transformedData.zip) profile.contact.address.zip = transformedData.zip;
+    if (transformedData.country) profile.contact.address.country = transformedData.country;
+    
+    // Save updated profile
+    chrome.storage.local.set({ userProfile: profile }, () => {
+      if (chrome.runtime.lastError) {
+        console.error('Error saving profile:', chrome.runtime.lastError);
+        showTransformationStatus('Error saving to profile: ' + chrome.runtime.lastError.message, 'error');
+        return;
+      }
+      
+      showTransformationStatus('Data saved to profile successfully! It will be used for form filling.', 'success');
+      
+      // Also update the profile form fields to reflect the changes
+      updateProfileFormFields(profile);
+    });
+  });
+}
+
+// Update profile form fields to reflect the changes
+function updateProfileFormFields(profile) {
+  // Update personal information
+  if (profile.name) {
+    document.getElementById('firstName').value = profile.name.first || '';
+    document.getElementById('lastName').value = profile.name.last || '';
+  }
+  
+  // Update contact information
+  if (profile.contact) {
+    document.getElementById('email').value = profile.contact.email || '';
+    document.getElementById('phone').value = profile.contact.phone || '';
+    
+    if (profile.contact.address) {
+      document.getElementById('street').value = profile.contact.address.street || '';
+      document.getElementById('city').value = profile.contact.address.city || '';
+      document.getElementById('state').value = profile.contact.address.state || '';
+      document.getElementById('zip').value = profile.contact.address.zip || '';
+      document.getElementById('country').value = profile.contact.address.country || '';
+    }
+  }
+  
+  // Update custom fields if they exist
+  if (profile.customFields) {
+    document.getElementById('customFields').value = JSON.stringify(profile.customFields, null, 2);
+  }
 }

@@ -24,6 +24,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       .then(profile => sendResponse({ success: true, profile }))
       .catch(error => sendResponse({ success: false, error: error.message }));
     return true;
+  } else if (request.action === 'transformCustomData') {
+    // Transform custom data using AI
+    transformCustomData(request.data)
+      .then(result => sendResponse({ success: true, data: result }))
+      .catch(error => sendResponse({ success: false, error: error.message }));
+    return true;
   }
 });
 
@@ -54,6 +60,61 @@ function constructPrompt(formData, profile) {
   }).join(', ');
   
   return `Given a ${formData.context} form with fields [${fieldDescriptions}], and user profile ${JSON.stringify(profile)}, suggest appropriate values for each field. Respond only with a JSON object where keys are field names and values are the suggested values.`;
+}
+
+// Transform custom data using AI
+async function transformCustomData(data) {
+  try {
+    // Get user profile for context
+    const profile = await getProfileData();
+    
+    // Detect data format
+    const format = detectDataFormat(data);
+    
+    // Construct AI prompt
+    const prompt = constructTransformationPrompt(data, format, profile);
+    
+    // Call Gemini API
+    const result = await callGeminiAPI(prompt);
+    
+    return result.suggestions;
+  } catch (error) {
+    console.error('Error transforming custom data:', error);
+    throw error;
+  }
+}
+
+// Detect data format
+function detectDataFormat(data) {
+  // Try to parse as JSON
+  try {
+    JSON.parse(data);
+    return 'json';
+  } catch (e) {
+    // Not JSON
+  }
+  
+  // Check for CSV format (comma-separated with multiple lines)
+  if (data.includes(',') && data.includes('\n')) {
+    return 'csv';
+  }
+  
+  // Default to plain text
+  return 'text';
+}
+
+// Construct transformation prompt
+function constructTransformationPrompt(data, format, profile) {
+  return `
+Transform the following ${format} data into structured form-fillable format.
+Input data: ${data}
+Profile context: ${JSON.stringify(profile)}
+
+Respond ONLY with a JSON object where keys are standard field names 
+(firstName, lastName, email, phone, address, city, state, zip, country, etc.) 
+and values are the corresponding values from the input data.
+Do not include any explanation, only the JSON object.
+`;
 }
 
 // Call Gemini API

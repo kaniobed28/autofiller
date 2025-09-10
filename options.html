@@ -290,6 +290,34 @@
         <textarea id="sites" placeholder="example.com&#10;another-site.org"></textarea>
       </div>
     </div>
+    
+    <!-- Custom Data Transformation Section -->
+    <div class="card">
+      <h2>Custom Data Transformation</h2>
+      <div class="section">
+        <div class="form-group">
+          <label for="customData">Paste your data here:</label>
+          <textarea id="customData" placeholder="Paste JSON, CSV, or any structured data here..."></textarea>
+        </div>
+        
+        <div class="form-group">
+          <button id="transformData" class="btn">Transform Data with AI</button>
+          <button id="clearData" class="btn btn-secondary">Clear</button>
+        </div>
+        
+        <div id="transformationStatus" class="status hidden"></div>
+        
+        <div class="form-group">
+          <label>Transformed Data Preview:</label>
+          <div id="dataPreview" class="data-preview" style="border: 1px solid #ddd; padding: 10px; min-height: 100px; background-color: #f9f9f9;"></div>
+        </div>
+        
+        <div class="form-group">
+          <button id="useForFilling" class="btn">Use for Form Filling</button>
+          <button id="saveToProfile" class="btn btn-secondary">Save to Profile</button>
+        </div>
+      </div>
+    </div>
   </main>
   
   <script src="options.js"></script>
